@@ -92,6 +92,8 @@
                 <div class="info-box">
                     <i class="bi bi-info-circle-fill"></i>
                     <strong role="button" tabindex="0" style="cursor: pointer; color: #0fa96c; text-decoration: underline;" onclick="abrirModal()">Método dos Dois Wattímetros:</strong> Insira W1, W2, tensão, corrente e FP desejado.
+                    <br><small><strong>Convenção:</strong> sequência de fases ABC, linha C comum; W1 na linha A (bobina de tensão entre A e C) e W2 na linha B (bobina de tensão entre B e C). Assim, em carga indutiva W1 &gt; W2. Com sequência ACB, troque W1 por W2.
+                    As fórmulas de Q, S e FP supõem carga equilibrada.</small>
                 </div>
 
                 <div class="form-group">
@@ -163,7 +165,8 @@
                     Q₃φ = √3 × (W1 - W2)<br>
                     S₃φ = √(P₃φ² + Q₃φ²)<br>
                     FP = P₃φ / S₃φ<br>
-                    Qc = P × (tanφ₁ - tanφ₂)
+                    Qc = P × (tanφ₁ - tanφ₂)<br>
+                    <small>Q, S e FP: válidos para carga equilibrada (sequência ABC, W1 na linha A).</small>
                 </div>
             </div>
 
@@ -230,7 +233,7 @@
                     
                     <div class="capacitor-info">
                         <i class="bi bi-info-circle"></i>
-                        Objetivo: Elevar o fator de potência para <strong id="fpDesejadoDisplay">0.95</strong>
+                        Objetivo: Elevar o fator de potência para <strong id="fpDesejadoDisplay">0,95</strong>
                     </div>
 
                     <div class="capacitor-value">
@@ -253,6 +256,16 @@
                             <button class="ligacao-btn active" data-ligacao="Y">
                                 <i class="bi bi-diagram-2"></i> Y (Estrela)
                             </button>
+                        </div>
+                    </div>
+
+                    <div id="serie-container" style="margin: 20px 0;">
+                        <strong style="font-size: 14px; color: #856404; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                            <i class="bi bi-box-seam"></i> Série de Capacitores WEG:
+                        </strong>
+                        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                            <button class="serie-btn active" data-serie="UCWT_Trifasico_60Hz">UCWT HD Trifásico</button>
+                            <button class="serie-btn" data-serie="UCWT_UHD_Serie_F">UCWT UHD Série F</button>
                         </div>
                     </div>
 
@@ -311,7 +324,8 @@
                 </ul>
                 
                 <h3 style="font-size: 18px; margin-top: 15px;">Natureza da Carga</h3>
-                <p>Se <strong>W₁ = W₂</strong>, a carga é resistiva; se <strong>W₂ &gt; W₁</strong>, é indutiva; se <strong>W₂ &lt; W₁</strong>, é capacitiva.</p>
+                <p>Se <strong>W₁ = W₂</strong>, a carga é resistiva; se <strong>W₁ &gt; W₂</strong>, é indutiva; se <strong>W₁ &lt; W₂</strong>, é capacitiva.</p>
+                <p><small>Convenção desta calculadora: sequência de fases ABC, linha C comum, W1 na linha A (tensão V<sub>AC</sub>) e W2 na linha B (tensão V<sub>BC</sub>). Nesse arranjo, W1 = V<sub>L</sub>·I<sub>L</sub>·cos(φ − 30°) e W2 = V<sub>L</sub>·I<sub>L</sub>·cos(φ + 30°), logo Q = √3·(W1 − W2). Com a sequência invertida (ACB), os papéis de W1 e W2 se trocam.</small></p>
             </div>
         </div>
     </div>
@@ -320,7 +334,7 @@
         <p>
             <i class="bi bi-c-circle"></i>
             2025 Desenvolvido por Anderson de Souza Santos
-            <br><strong>Instituto Federal do Sertão Paraibano (IFSertãoPB)</strong>
+            <br><strong>Instituto Federal da Paraíba (IFPB) – Campus Cajazeiras</strong>
         </p>
         <div class="footer-contacts">
             <a href="https://www.linkedin.com/in/anderson-souza-eng/" target="_blank" class="footer-link" title="LinkedIn">

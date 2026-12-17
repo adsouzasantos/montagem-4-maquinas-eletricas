@@ -660,7 +660,8 @@ canvas {
 }
 
 /* ---------- BOTÕES DE LIGAÇÃO Y / Δ ---------- */
-.ligacao-btn {
+.ligacao-btn,
+.serie-btn {
     padding: 10px 16px;
     border: 2px solid #e0e0e0;
     border-radius: 8px;
@@ -671,7 +672,8 @@ canvas {
     transition: all 0.3s ease;
 }
 
-.ligacao-btn.active {
+.ligacao-btn.active,
+.serie-btn.active {
     background: #0fa96c;
     color: white;
     border-color: #0fa96c;

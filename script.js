@@ -72,8 +72,9 @@ if (serieBtnGroup.length > 0) {
 function calcularNucleo(e) {
     const { w1, w2, vl, il, fpDesejado, freq, ligacao, serie, db } = e;
 
-    // Potências pelo Método de Aron (W1: wattímetro de maior leitura em carga indutiva,
-    // sequência de fases positiva)
+    // Potências pelo Método de Aron. Convenção: sequência ABC, linha C comum,
+    // W1 na linha A (V_AC) e W2 na linha B (V_BC) => W1 = VL·IL·cos(φ-30°), W2 = VL·IL·cos(φ+30°),
+    // logo W1 > W2 em carga indutiva e Q = √3·(W1 - W2).
     const P = w1 + w2;
     const Q = Math.sqrt(3) * (w1 - w2);          // válido para carga equilibrada
     const S = Math.hypot(P, Q);
@@ -131,7 +132,8 @@ function avaliarAssociacao(unidades, cDelta, vl, omega, P, Q) {
         qComercial,
         qFinal,
         fpFinal,
-        naturezaFinal: qFinal >= 0 ? 'indutivo' : 'capacitivo'
+        naturezaFinal: qFinal >= 0 ? 'indutivo' : 'capacitivo',
+        atende: cTotal - cDelta >= -1e-9
     };
 }
 
@@ -226,13 +228,14 @@ function calcularPotencias() {
         });
         ultimoResultado = { entradas: { w1, w2, vl, il, fpDesejado }, ...r };
 
-        document.getElementById('resultP').textContent = r.P.toFixed(1);
-        document.getElementById('resultQ').textContent = Math.abs(r.Q).toFixed(1);
-        document.getElementById('resultS').textContent = r.S.toFixed(1);
-        document.getElementById('resultFP').textContent = r.fp.toFixed(4);
-        document.getElementById('resultPhi').textContent = Math.abs(r.phiDeg).toFixed(1);
-        document.getElementById('resultC').textContent = r.cPorFase.toFixed(2);
-        document.getElementById('fpDesejadoDisplay').textContent = fpDesejado.toFixed(2);
+        document.getElementById('resultP').textContent = fmt(r.P, 1);
+        document.getElementById('resultQ').textContent = fmt(Math.abs(r.Q), 1);
+        document.getElementById('resultS').textContent = fmt(r.S, 1);
+        document.getElementById('resultFP').textContent = fmt(r.fp, 4) +
+            (r.tipoCarga === 'Indutiva' ? ' (ind.)' : r.tipoCarga === 'Capacitiva' ? ' (cap.)' : '');
+        document.getElementById('resultPhi').textContent = fmt(Math.abs(r.phiDeg), 1);
+        document.getElementById('resultC').textContent = fmt(r.cPorFase, 2);
+        document.getElementById('fpDesejadoDisplay').textContent = fmt(fpDesejado, 2);
         document.getElementById('resultTipo').textContent = r.tipoCarga;
 
         document.getElementById('formulaDisplay').style.display = 'block';
@@ -300,6 +303,11 @@ function renderizarCardWEG(sel, tensaoChave) {
     const melhor = sel.unidades[0];
     const linkWeg = `https://www.weg.net/catalog/weg/BR/pt/p/${melhor.code}`;
     const nomeSerie = serieCapacitorAtual === 'UCWT_Trifasico_60Hz' ? 'UCWT HD Trifásico' : 'UCWT UHD Série F';
+    const nota = sel.atende
+        ? `<i class="bi bi-check-circle-fill text-success"></i>
+                            <span>Menor unidade individual que atende ao FP desejado: excesso de ${fmt(sel.erroRel, 1)}%; fornece ${fmt(sel.qComercial, 0)} VAr na tensão e frequência informadas; FP resultante = ${fmt(sel.fpFinal, 3)} (${sel.naturezaFinal}).</span>`
+        : `<i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                            <span><strong>Nenhuma unidade individual do catálogo atinge o FP desejado.</strong> Esta é a maior disponível (falta ${fmt(Math.abs(sel.erroRel), 1)}% de capacitância); fornece ${fmt(sel.qComercial, 0)} VAr na tensão e frequência informadas; FP resultante = ${fmt(sel.fpFinal, 3)} (${sel.naturezaFinal}). Veja a associação em paralelo abaixo.</span>`;
 
     container.innerHTML = `
         <div class="cap-card">
@@ -321,7 +329,7 @@ function renderizarCardWEG(sel, tensaoChave) {
                     <div class="cap-card-body">
                         <div class="specs-grid">
                             <div class="spec-item">
-                                <span class="s-label"><i class="bi bi-lightning-charge"></i> Potência nominal</span>
+                                <span class="s-label"><i class="bi bi-lightning-charge"></i> Potência nominal (em ${tensaoChave}, 60 Hz)</span>
                                 <span class="s-value">${melhor.kvar} kVAr</span>
                             </div>
                             <div class="spec-item">
@@ -334,8 +342,7 @@ function renderizarCardWEG(sel, tensaoChave) {
                             </div>
                         </div>
                         <div class="cap-card-note">
-                            <i class="bi bi-check-circle-fill text-success"></i>
-                            <span>Menor unidade individual que atende ao FP desejado: excesso de ${fmt(sel.erroRel, 1)}%; fornece ${fmt(sel.qComercial, 0)} VAr na tensão e frequência informadas; FP resultante = ${fmt(sel.fpFinal, 3)} (${sel.naturezaFinal}).</span>
+                            ${nota}
                         </div>
                         <div class="cap-card-footer">
                             <a href="${linkWeg}" target="_blank" rel="noopener" class="btn-weg">
@@ -355,7 +362,7 @@ function renderizarCombinacao(sel, tensaoChave) {
     const combinacoesContainer = document.getElementById('combinacoes-container');
     if (!sel) { combinacoesContainer.style.display = 'none'; return; }
 
-    const capacitancias = sel.unidades.map(u => u.uF);
+    const capacitancias = sel.unidades.map(u => fmt(u.uF, 1));
     const codigosHtml = sel.unidades.map(u =>
         `<a href="https://www.weg.net/catalog/weg/BR/pt/p/${u.code}" target="_blank" rel="noopener" class="combo-code">${u.code}</a>`
     ).join(' <span class="combo-plus">+</span> ');
@@ -368,7 +375,7 @@ function renderizarCombinacao(sel, tensaoChave) {
             </div>
             <div class="combo-values">
                 <span class="combo-capacitancias">${capacitancias.join(' µF <span class="combo-plus">+</span> ')} µF</span>
-                <span class="combo-total">= <strong>${sel.cTotal.toFixed(1)} µF</strong></span>
+                <span class="combo-total">= <strong>${fmt(sel.cTotal, 1)} µF</strong></span>
             </div>
             <div class="combo-codes"><small><strong>Códigos:</strong> ${codigosHtml}</small></div>
             <div class="combo-diff">
@@ -376,6 +383,8 @@ function renderizarCombinacao(sel, tensaoChave) {
                 Q fornecida: <strong>${fmt(sel.qComercial, 0)} VAr</strong>;
                 FP resultante: <strong>${fmt(sel.fpFinal, 3)} (${sel.naturezaFinal})</strong></small>
             </div>
+            ${sel.atende ? '' : `<div class="combo-diff" style="color:#b45309"><small><i class="bi bi-exclamation-triangle-fill"></i>
+                <strong>A demanda supera a maior associação de até 3 unidades do catálogo.</strong> O FP desejado não é atingido; considere um banco com mais unidades ou estágios automáticos.</small></div>`}
         </div>`;
     combinacoesContainer.style.display = 'block';
 }
@@ -514,6 +523,27 @@ function desenharTriangulo(canvasId, p, q, s, phi, tipoCarga, qFinal) {
 }
 
 // ==================== FUNÇÕES AUXILIARES ====================
+// Estado padrão dos seletores, lido do HTML no carregamento
+const PADRAO_BOTOES = {
+    freq: (document.querySelector('.freq-btn.active') || {}).dataset?.freq,
+    ligacao: (document.querySelector('.ligacao-btn.active') || {}).dataset?.ligacao,
+    serie: (document.querySelector('.serie-btn.active') || {}).dataset?.serie
+};
+
+function restaurarBotoesPadrao() {
+    const grupos = [
+        ['.freq-btn', 'freq', v => { frequenciaAtual = parseInt(v); }],
+        ['.ligacao-btn', 'ligacao', v => { tipoLigacao = v; }],
+        ['.serie-btn', 'serie', v => { serieCapacitorAtual = v; }]
+    ];
+    grupos.forEach(([sel, chave, aplicar]) => {
+        const padrao = PADRAO_BOTOES[chave];
+        if (!padrao) return;
+        document.querySelectorAll(sel).forEach(b => b.classList.toggle('active', b.dataset[chave] === padrao));
+        aplicar(padrao);
+    });
+}
+
 function mostrarErro(msg) {
     const el = document.getElementById('errorMessage');
     el.innerHTML = `<i class="bi bi-exclamation-triangle-fill"></i> ${msg}`;
@@ -523,6 +553,7 @@ function mostrarErro(msg) {
 function limparFormulario() {
     ['w1', 'w2', 'vl', 'il'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('fpDesejado').value = '0.95';
+    restaurarBotoesPadrao();
 
     ['resultP', 'resultQ', 'resultS', 'resultFP', 'resultPhi', 'resultC', 'resultTipo', 'fpDesejadoDisplay']
         .forEach(id => document.getElementById(id).textContent = '');
